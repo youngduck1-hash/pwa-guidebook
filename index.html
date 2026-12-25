@@ -1,0 +1,1575 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>초보자용 앱(PWA) 제작 가이드북 · GitHub + Firebase + Vercel</title>
+  <!-- PWA / 모바일 메타 태그 (표준 + iOS 호환) -->
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="PWA 가이드북" />
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans KR -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    /* Tailwind 디자인 토큰 커스터마이징 (화이트 · 스카이블루 브랜드 팔레트) */
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '"Noto Sans KR"', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#F0F9FF',
+              100: '#E0F2FE',
+              200: '#BAE6FD',
+              400: '#38BDF8',
+              500: '#0EA5E9',
+              600: '#0284C7',
+              700: '#0369A1',
+              900: '#0C4A6E',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* 기본 스크롤바 및 모바일 터치 최적화 */
+    body {
+      background-color: #F8FAFC;
+      color: #0F172A;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* 토스트 등장 애니메이션 */
+    @keyframes toastSlideUp {
+      from { opacity: 0; transform: translate(-50%, 16px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+    .toast-anim {
+      animation: toastSlideUp 0.22s ease-out forwards;
+    }
+
+    /* 가로 스크롤바 숨김 (모바일 챕터 탭용) */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* =========================================================================
+       인쇄 / PDF 저장 전용 스타일 (@media print)
+       - 네비게이션, 버튼, 검색창, 모달을 숨기고 본문 카드를 깔끔하게 출력
+    ========================================================================= */
+    @media print {
+      body {
+        background-color: #FFFFFF !important;
+        color: #0F172A !important;
+        font-size: 11pt !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-only {
+        display: block !important;
+      }
+      main, .print-container {
+        max-width: 100% !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        display: block !important;
+      }
+      .step-card, .chapter-header-card {
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+        box-shadow: none !important;
+        border: 1px solid #CBD5E1 !important;
+        margin-bottom: 14px !important;
+      }
+      .chapter-block {
+        page-break-before: auto;
+        margin-bottom: 24px !important;
+      }
+      pre {
+        white-space: pre-wrap !important;
+        word-break: break-all !important;
+        border: 1px solid #CBD5E1 !important;
+        background-color: #F8FAFC !important;
+        color: #0F172A !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased">
+
+  <!-- ==================== 인쇄 전용 표지 헤더 ==================== -->
+  <div class="hidden print-only border-b-2 border-brand-600 pb-4 mb-6">
+    <div class="text-xs font-bold text-brand-600 uppercase tracking-wider">60분 완주 초보자용 실전 매뉴얼</div>
+    <h1 class="text-2xl font-extrabold text-slate-900 mt-1">GitHub + Firebase + Vercel 앱(PWA) 제작 가이드북</h1>
+    <p class="text-xs text-slate-500 mt-1" id="printMetaInfo">출력 일시 및 진행률 정보</p>
+  </div>
+
+  <!-- ==================== 상단 고정 헤더 ==================== -->
+  <header class="no-print sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200/80 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6">
+      <div class="h-16 flex items-center justify-between gap-3">
+        <!-- 좌측 브랜드 로고 -->
+        <button onclick="selectChapter('ALL')" class="flex items-center gap-2.5 text-left focus:outline-none group">
+          <div class="w-9 h-9 rounded-2xl bg-gradient-to-br from-brand-500 to-brand-600 text-white flex items-center justify-center font-extrabold shadow-sm group-hover:scale-105 transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900">PWA 제작 가이드북</span>
+              <span class="hidden sm:inline-block px-2 py-0.5 text-[11px] font-bold bg-brand-50 text-brand-600 border border-brand-200 rounded-full">60분 완주</span>
+            </div>
+            <p class="hidden sm:block text-[11px] font-medium text-slate-500">GitHub · Firebase · Vercel 초보자 빌더</p>
+          </div>
+        </button>
+
+        <!-- 중앙 전체 진행률 게이지 (데스크톱) -->
+        <div class="hidden md:flex items-center gap-3 flex-1 max-w-xs lg:max-w-sm mx-4">
+          <div class="flex-1">
+            <div class="flex items-center justify-between text-xs mb-1">
+              <span class="font-bold text-slate-600">전체 배포 진행률</span>
+              <span class="font-extrabold text-brand-600"><span id="headerProgressPct">0</span>% <span id="headerProgressCount" class="text-slate-400 font-semibold">(0/0)</span></span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+              <div id="headerProgressBar" class="h-full bg-gradient-to-r from-brand-500 to-brand-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 우측 주요 액션 버튼 -->
+        <div class="flex items-center gap-2">
+          <button onclick="openAddModal()"
+            class="px-3 sm:px-4 py-2.5 bg-brand-600 hover:bg-brand-700 text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm transition flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+            <span>새 항목 추가</span>
+          </button>
+          <button onclick="openBackupModal()" title="백업 / Firebase 확장"
+            class="p-2.5 sm:px-3 bg-slate-100 hover:bg-slate-200/80 text-slate-700 text-xs sm:text-sm font-bold rounded-xl transition flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+            <span class="hidden lg:inline">백업·동기화</span>
+          </button>
+          <button onclick="handlePrintGuide()" title="인쇄 / PDF 저장"
+            class="p-2.5 sm:px-3.5 bg-white hover:bg-brand-50 text-brand-700 border border-brand-200 text-xs sm:text-sm font-bold rounded-xl transition flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+            <span class="hidden sm:inline">인쇄 / PDF</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 모바일 전용 진행률 바 -->
+      <div class="md:hidden pb-2.5">
+        <div class="flex items-center justify-between text-[11px] mb-1">
+          <span class="font-bold text-slate-500">전체 배포 진행률</span>
+          <span class="font-extrabold text-brand-600"><span id="mobileProgressPct">0</span>% <span id="mobileProgressCount" class="text-slate-400 font-semibold">(0/0)</span></span>
+        </div>
+        <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+          <div id="mobileProgressBar" class="h-full bg-gradient-to-r from-brand-500 to-brand-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 모바일/태블릿 상단 목차 & 검색바 -->
+    <div class="lg:hidden border-t border-slate-100 bg-slate-50/80 px-4 py-2.5 space-y-2">
+      <div class="relative">
+        <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+        <input id="mobileSearchInput" type="text" oninput="handleSearchInput(this.value)"
+          placeholder="키워드 검색 (예: .gitkeep, 404, 도메인, 아이콘, 규칙)..."
+          class="w-full pl-10 pr-8 py-2 text-xs sm:text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500" />
+        <button id="mobileSearchClear" onclick="clearSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs font-bold px-1">✕</button>
+      </div>
+      <div id="mobileChapterNav" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+    </div>
+  </header>
+
+  <!-- ==================== 메인 2단 레이아웃 ==================== -->
+  <div class="print-container flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex flex-col lg:flex-row gap-6">
+
+    <!-- 좌측 고정 사이드바 (데스크톱 목차 + 검색 + 필터) -->
+    <aside class="no-print hidden lg:block w-72 shrink-0">
+      <div class="sticky top-24 space-y-4">
+        <!-- 키워드 실시간 검색바 -->
+        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm space-y-3">
+          <div class="text-xs font-extrabold text-slate-500 uppercase tracking-wider">실시간 가이드 검색</div>
+          <div class="relative">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+            <input id="desktopSearchInput" type="text" oninput="handleSearchInput(this.value)"
+              placeholder="키워드 검색 (.gitkeep, 404...)"
+              class="w-full pl-9 pr-8 py-2.5 text-sm bg-slate-50 focus:bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 transition" />
+            <button id="desktopSearchClear" onclick="clearSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs font-bold px-1">✕</button>
+          </div>
+          <!-- 필터 토글 (전체 / 내 추가 항목 / 미완료만) -->
+          <div class="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl text-[11px] font-bold">
+            <button data-filter="all" onclick="setStatusFilter('all')" class="filter-tab py-1.5 rounded-lg bg-white text-brand-700 shadow-sm transition">전체</button>
+            <button data-filter="todo" onclick="setStatusFilter('todo')" class="filter-tab py-1.5 rounded-lg text-slate-500 hover:text-slate-700 transition">미완료</button>
+            <button data-filter="custom" onclick="setStatusFilter('custom')" class="filter-tab py-1.5 rounded-lg text-slate-500 hover:text-slate-700 transition">내 항목</button>
+          </div>
+        </div>
+
+        <!-- 0장~5장 목차 네비게이션 -->
+        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm space-y-2">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-extrabold text-slate-500 uppercase tracking-wider">60분 완주 목차</span>
+            <span id="sidebarCustomCount" class="text-[11px] font-bold text-brand-600 bg-brand-50 px-2 py-0.5 rounded-full">내 항목 0</span>
+          </div>
+          <nav id="desktopChapterNav" class="space-y-1"></nav>
+        </div>
+
+        <!-- 빠른 도움말 & 초기화 카드 -->
+        <div class="bg-brand-50/70 p-4 rounded-2xl border border-brand-100 space-y-2.5">
+          <div class="text-xs font-extrabold text-brand-900">💡 살아있는 가이드북 활용법</div>
+          <p class="text-xs text-brand-900/80 leading-relaxed">
+            직접 겪은 오류나 캡처 이미지(예: <code class="bg-white px-1 py-0.5 rounded text-brand-700">./guides/cap.png</code>)를 <strong>[+ 새 항목 추가]</strong>로 기록해 나만의 배포 매뉴얼로 키우세요.
+          </p>
+          <button onclick="openResetConfirmModal()" class="w-full py-2 text-xs font-bold text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition">
+            ↺ 체크리스트·데이터 초기화
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- 우측 메인 가이드 콘텐츠 영역 -->
+    <main class="flex-1 min-w-0 space-y-6">
+
+      <!-- 히어로 안내 배너 (전체 보기 시 상단 표시) -->
+      <section id="heroBanner" class="no-print bg-gradient-to-r from-brand-600 via-brand-500 to-sky-500 rounded-3xl p-5 sm:p-7 text-white shadow-md shadow-brand-200/60">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-5">
+          <div class="space-y-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2.5 py-1 text-xs font-bold bg-white/20 backdrop-blur rounded-full">🚀 초보자 60분 완주 코스</span>
+              <span class="px-2.5 py-1 text-xs font-bold bg-white/20 backdrop-blur rounded-full">💾 localStorage 자동 저장</span>
+              <span class="px-2.5 py-1 text-xs font-bold bg-amber-300 text-slate-900 rounded-full">🔥 실전 함정 사전 방어</span>
+            </div>
+            <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">GitHub + Firebase + Vercel 앱(PWA) 제작 가이드북</h1>
+            <p class="text-xs sm:text-sm text-sky-50 leading-relaxed max-w-2xl">
+              각 단계의 <strong>목표 → 클릭 경로 → 확인 화면 → 실패 시 한 줄 조치</strong> 4단계 카드만 따라 하면 누구나 무료로 앱을 배포할 수 있습니다. 공부하며 발견한 나만의 팁과 캡처 이미지도 바로 추가해 보세요.
+            </p>
+          </div>
+          <div class="flex flex-row md:flex-col gap-2.5 shrink-0">
+            <div class="bg-white/15 backdrop-blur rounded-2xl px-4 py-3 text-center flex-1 md:flex-none min-w-[125px]">
+              <div class="text-[11px] text-sky-100 font-semibold">남은 예상 시간</div>
+              <div id="heroRemainingTime" class="text-xl sm:text-2xl font-black mt-0.5">60분</div>
+            </div>
+            <button onclick="openAddModal()"
+              class="px-4 py-3 bg-white text-brand-700 hover:bg-brand-50 font-extrabold text-xs sm:text-sm rounded-2xl shadow-sm transition flex items-center justify-center gap-1.5">
+              <span>+ 나만의 가이드 추가</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 모바일 상태 필터 + 현재 검색 결과 알림 바 -->
+      <div id="activeFilterBar" class="no-print flex flex-wrap items-center justify-between gap-2 bg-white px-4 py-3 rounded-2xl border border-slate-200/80 shadow-sm">
+        <div class="flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-700">
+          <span id="viewTitleLabel">전체 가이드 (0장 ~ 5장)</span>
+          <span id="visibleCountBadge" class="px-2 py-0.5 text-xs font-extrabold bg-brand-50 text-brand-700 rounded-full">0개 단계</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <!-- 모바일용 필터 셀렉트 -->
+          <select id="mobileStatusSelect" onchange="setStatusFilter(this.value)"
+            class="lg:hidden text-xs font-bold bg-slate-100 text-slate-700 px-2.5 py-1.5 rounded-xl border-0 focus:ring-2 focus:ring-brand-500">
+            <option value="all">전체 보기</option>
+            <option value="todo">미완료만</option>
+            <option value="custom">내 추가 항목</option>
+          </select>
+          <button onclick="toggleAllChaptersCheck(true)" class="hidden sm:inline-flex px-2.5 py-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-xl transition">
+            ✓ 보이는 항목 모두 완료
+          </button>
+        </div>
+      </div>
+
+      <!-- 가이드북 본문 카드 렌더링 컨테이너 -->
+      <div id="guideContentContainer" class="space-y-8"></div>
+
+      <!-- 검색 결과 없음 상태 -->
+      <div id="emptyStateBox" class="hidden bg-white rounded-3xl p-10 border border-slate-200 text-center space-y-3">
+        <div class="text-4xl">🔍</div>
+        <h3 class="text-base font-extrabold text-slate-800">조건에 맞는 가이드 항목이 없습니다.</h3>
+        <p class="text-xs sm:text-sm text-slate-500">다른 키워드로 검색하거나, 찾고 있던 내용을 직접 새 가이드 항목으로 추가해 보세요!</p>
+        <div class="flex items-center justify-center gap-2 pt-2">
+          <button onclick="clearFiltersAndSearch()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold rounded-xl transition">필터 초기화</button>
+          <button onclick="openAddModal()" class="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white text-xs sm:text-sm font-bold rounded-xl transition">+ 새 항목 추가하기</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- 푸터 -->
+  <footer class="no-print mt-auto py-6 text-center text-xs text-slate-400 border-t border-slate-200/70 bg-white/70">
+    초보자용 앱(PWA) 제작 가이드북 · GitHub + Firebase + Vercel · 브라우저 자동 저장 및 PDF 인쇄 지원
+  </footer>
+
+  <!-- ==================== 모달 1: 새 가이드 항목 추가 / 수정 ==================== -->
+  <div id="itemModal" class="no-print hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-2xl w-full p-5 sm:p-7 shadow-2xl border border-slate-200 my-auto max-h-[92vh] overflow-y-auto space-y-5">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <span class="px-2.5 py-0.5 text-[11px] font-bold bg-brand-50 text-brand-600 rounded-full">GUIDEBOOK BUILDER</span>
+          <h2 id="itemModalTitle" class="text-lg sm:text-xl font-extrabold text-slate-900 mt-1">새 가이드 항목 추가</h2>
+        </div>
+        <button onclick="closeAddModal()" class="w-9 h-9 rounded-full hover:bg-slate-100 text-slate-500 font-bold text-lg transition">✕</button>
+      </div>
+
+      <form id="itemForm" onsubmit="saveCustomItem(event)" class="space-y-4">
+        <input type="hidden" id="editItemId" value="" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-1">
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">어느 장에 추가할까요? *</label>
+            <select id="inputChapter" required
+              class="w-full px-3 py-2.5 text-sm font-semibold bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+              <option value="0">0장. 준비물 & 용어</option>
+              <option value="1">1장. GitHub & icons</option>
+              <option value="2">2장. Firebase 연동</option>
+              <option value="3">3장. Vercel 배포</option>
+              <option value="4">4장. 검증 & 오류 탈출</option>
+              <option value="5">5장. 모바일 & 업데이트</option>
+            </select>
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">항목 제목 *</label>
+            <input id="inputTitle" type="text" required placeholder="예: 커스텀 도메인 연결하는 법 / 새 오류 해결 기록"
+              class="w-full px-3.5 py-2.5 text-sm bg-slate-50 focus:bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          </div>
+        </div>
+
+        <!-- 4줄 카드 핵심 입력 필드 -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-brand-700 mb-1">🎯 목표 (설명) *</label>
+            <textarea id="inputGoal" rows="2" required placeholder="이 단계를 통해 무엇을 완성하는지 한 줄로 적으세요."
+              class="w-full p-3 text-sm bg-slate-50 focus:bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">🖱️ 클릭 경로 (단계) *</label>
+            <textarea id="inputPath" rows="2" required placeholder="예: 설정 → 도메인 → Add 버튼 클릭 → 저장"
+              class="w-full p-3 text-sm bg-slate-50 focus:bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-emerald-700 mb-1">✅ 확인 화면 (Verification)</label>
+            <textarea id="inputVerify" rows="2" placeholder="성공했을 때 화면에 어떤 변화가 보이면 완료인지 적으세요."
+              class="w-full p-3 text-sm bg-slate-50 focus:bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-rose-700 mb-1">🛠️ 실패 시 한 줄 조치</label>
+            <textarea id="inputFix" rows="2" placeholder="안 될 때 가장 먼저 점검할 해결책을 적으세요."
+              class="w-full p-3 text-sm bg-slate-50 focus:bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
+          </div>
+        </div>
+
+        <!-- 이미지 URL / 상대 경로 입력 + 실시간 미리보기 -->
+        <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200/80 space-y-2.5">
+          <label class="block text-xs font-bold text-slate-700">🖼️ 이미지 URL 또는 저장소 상대 경로 (선택)</label>
+          <input id="inputImage" type="text" oninput="previewModalImage(this.value)"
+            placeholder="예: ./guides/ch01-github.png 또는 https://..."
+            class="w-full px-3.5 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          <p class="text-[11px] text-slate-500">GitHub에 <code class="bg-white px-1 rounded border">guides/</code> 폴더를 만들고 캡처 이미지를 올리면 <code class="bg-white px-1 rounded border">./guides/파일명.png</code>로 바로 연결됩니다.</p>
+          <div id="modalImagePreviewWrap" class="hidden pt-1">
+            <img id="modalImagePreview" src="" alt="이미지 미리보기"
+              onerror="this.src='https://placehold.co/800x320/E0F2FE/0369A1?text=Image+Preview+(Check+Path)'"
+              class="w-full max-h-44 object-contain rounded-xl border border-slate-200 bg-white" />
+          </div>
+        </div>
+
+        <!-- 선택 코드 스니펫 & 태그 -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">💻 복사용 코드 블록 (선택)</label>
+            <textarea id="inputCode" rows="2" placeholder="복사 버튼을 붙이고 싶은 코드가 있다면 입력하세요."
+              class="w-full p-2.5 text-xs font-mono bg-slate-50 focus:bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">🏷️ 검색 키워드 태그 (쉼표 구분, 선택)</label>
+            <input id="inputTags" type="text" placeholder="예: 도메인, 캐시, SSL"
+              class="w-full px-3 py-2.5 text-sm bg-slate-50 focus:bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500" />
+            <label class="block text-xs font-bold text-amber-700 mt-2 mb-1">⚠️ 주의 경고 문구 (선택)</label>
+            <input id="inputWarning" type="text" placeholder="초보자가 자주 실수하는 함정이 있다면 입력"
+              class="w-full px-3 py-2 text-xs bg-amber-50/50 focus:bg-white border border-amber-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-400" />
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+          <button type="button" onclick="closeAddModal()" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold rounded-xl transition">취소</button>
+          <button type="submit" class="px-6 py-2.5 bg-brand-600 hover:bg-brand-700 text-white text-sm font-extrabold rounded-xl shadow-sm transition">저장하고 가이드에 반영</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== 모달 2: 백업 / 복원 / Firebase 확장 안내 ==================== -->
+  <div id="backupModal" class="no-print hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div class="flex items-center gap-2">
+          <span class="text-xl">💾</span>
+          <h3 class="text-lg font-extrabold text-slate-900">데이터 백업 · 불러오기 · Firebase 확장</h3>
+        </div>
+        <button onclick="closeBackupModal()" class="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-500 font-bold">✕</button>
+      </div>
+
+      <div class="p-4 rounded-2xl bg-brand-50/70 border border-brand-100 text-xs text-brand-900 space-y-1.5 leading-relaxed">
+        <div class="font-extrabold">🔌 현재 저장 방식: 브라우저 localStorage 자동 저장</div>
+        <p>체크한 진행률과 직접 추가한 가이드 항목은 현재 기기에 자동 저장됩니다. 추후 PC↔스마트폰 실시간 동기화가 필요하면 코드 하단의 <code class="bg-white px-1 py-0.5 rounded border border-brand-200">StorageAdapter</code>에 Firebase Firestore를 그대로 연결할 수 있도록 구조화되어 있습니다.</p>
+      </div>
+
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-700">JSON 데이터 백업 / 복원</span>
+          <div class="flex gap-1.5">
+            <button onclick="copyBackupJSON()" class="px-3 py-1.5 bg-brand-50 hover:bg-brand-100 text-brand-700 text-xs font-bold rounded-lg transition">📋 JSON 복사</button>
+            <button onclick="downloadBackupJSON()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg transition">⬇️ 파일 저장</button>
+          </div>
+        </div>
+        <textarea id="backupJsonTextarea" rows="5" placeholder="백업해 둔 JSON을 여기에 붙여넣고 [불러오기]를 누르세요."
+          class="w-full p-3 text-xs font-mono bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
+        <div class="flex items-center justify-between pt-1">
+          <button onclick="openResetConfirmModal()" class="px-3 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50 rounded-xl transition">전체 초기화</button>
+          <div class="flex gap-2">
+            <button onclick="closeBackupModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition">닫기</button>
+            <button onclick="importBackupJSON()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition">📥 JSON 불러오기</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 모달 3: 커스텀 확인 대화상자 (confirm 대체) ==================== -->
+  <div id="confirmModal" class="no-print hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center text-lg shrink-0">⚠️</div>
+        <div>
+          <h3 id="confirmModalTitle" class="text-base font-extrabold text-slate-900">정말 초기화할까요?</h3>
+          <p id="confirmModalDesc" class="text-xs text-slate-500 mt-0.5">완료 체크와 직접 추가한 항목이 초기 상태로 되돌아갑니다.</p>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeConfirmModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition">취소</button>
+        <button id="confirmModalActionBtn" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl transition">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 토스트 알림 박스 (alert 대체) ==================== -->
+  <div id="toastBox" class="no-print hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs sm:text-sm font-semibold px-5 py-3 rounded-2xl shadow-xl toast-anim max-w-[90vw] text-center">
+  </div>
+
+  <script>
+    /* =========================================================================
+       1. 장별 인라인 SVG 다이어그램 라이브러리 (초보자 이해를 돕는 시각 자료)
+    ========================================================================= */
+    const SVG_DIAGRAMS = {
+      overview: `
+        <svg viewBox="0 0 760 155" class="w-full h-auto" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="arrSky" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#0284C7"/>
+            </marker>
+          </defs>
+          <rect x="10" y="18" width="210" height="118" rx="16" fill="#F0F9FF" stroke="#7DD3FC" stroke-width="2"/>
+          <rect x="26" y="32" width="66" height="22" rx="11" fill="#0F172A"/>
+          <text x="59" y="47" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">GitHub</text>
+          <text x="26" y="76" fill="#0F172A" font-size="14" font-weight="800">1. 코드 보관 창고</text>
+          <text x="26" y="98" fill="#475569" font-size="11.5">• index.html + icons/ 저장</text>
+          <text x="26" y="116" fill="#475569" font-size="11.5">• 수정 이력(Commit) 관리</text>
+
+          <line x1="224" y1="77" x2="268" y2="77" stroke="#0284C7" stroke-width="2.5" marker-end="url(#arrSky)"/>
+          <text x="246" y="68" text-anchor="middle" fill="#0284C7" font-size="10" font-weight="700">연결</text>
+
+          <rect x="275" y="18" width="210" height="118" rx="16" fill="#FFFBEB" stroke="#FCD34D" stroke-width="2"/>
+          <rect x="291" y="32" width="76" height="22" rx="11" fill="#D97706"/>
+          <text x="329" y="47" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">Firebase</text>
+          <text x="291" y="76" fill="#0F172A" font-size="14" font-weight="800">2. 실시간 DB · 인증</text>
+          <text x="291" y="98" fill="#475569" font-size="11.5">• 익명 로그인 (Auth)</text>
+          <text x="291" y="116" fill="#475569" font-size="11.5">• 클라우드 저장 (Firestore)</text>
+
+          <line x1="489" y1="77" x2="533" y2="77" stroke="#0284C7" stroke-width="2.5" marker-end="url(#arrSky)"/>
+          <text x="511" y="68" text-anchor="middle" fill="#0284C7" font-size="10" font-weight="700">배포</text>
+
+          <rect x="540" y="18" width="210" height="118" rx="16" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="2"/>
+          <rect x="556" y="32" width="66" height="22" rx="11" fill="#059669"/>
+          <text x="589" y="47" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">Vercel</text>
+          <text x="556" y="76" fill="#0F172A" font-size="14" font-weight="800">3. 무료 웹앱 주소 생성</text>
+          <text x="556" y="98" fill="#475569" font-size="11.5">• *.vercel.app 자동 배포</text>
+          <text x="556" y="116" fill="#475569" font-size="11.5">• 스마트폰 홈 화면 설치</text>
+        </svg>`,
+
+      translateTrap: `
+        <svg viewBox="0 0 760 128" class="w-full h-auto" xmlns="http://www.w3.org/2000/svg">
+          <rect x="10" y="10" width="355" height="108" rx="14" fill="#FFF1F2" stroke="#FDA4AF" stroke-width="2"/>
+          <text x="28" y="36" fill="#BE123C" font-size="13" font-weight="800">❌ 브라우저 자동 번역 ON (오류 발생!)</text>
+          <text x="28" y="62" fill="#881337" font-family="monospace" font-size="12">projectId: "산업 안전 통행증",</text>
+          <text x="28" y="82" fill="#881337" font-family="monospace" font-size="12">앱 ID: "1:6119...:web:bdd95...",</text>
+          <text x="28" y="102" fill="#E11D48" font-size="11" font-weight="700">→ 공백·한글 키 때문에 SyntaxError로 앱 중단</text>
+
+          <rect x="395" y="10" width="355" height="108" rx="14" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="2"/>
+          <text x="413" y="36" fill="#047857" font-size="13" font-weight="800">✅ 원문(영어) 상태로 복사 (정상 동작)</text>
+          <text x="413" y="62" fill="#064E3B" font-family="monospace" font-size="12">projectId: "my-first-app",</text>
+          <text x="413" y="82" fill="#064E3B" font-family="monospace" font-size="12">appId: "1:6119...:web:bdd95...",</text>
+          <text x="413" y="102" fill="#059669" font-size="11" font-weight="700">→ 복사 전 주소창 오른쪽 [번역 끄기] 필수!</text>
+        </svg>`,
+
+      githubFolder: `
+        <svg viewBox="0 0 760 158" class="w-full h-auto" xmlns="http://www.w3.org/2000/svg">
+          <rect x="10" y="10" width="340" height="138" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+          <text x="28" y="34" fill="#0F172A" font-size="13" font-weight="800">📁 권장 저장소 폴더 구조 (main 브랜치)</text>
+          <text x="28" y="58" fill="#0284C7" font-family="monospace" font-size="12" font-weight="700">my-first-app/</text>
+          <text x="28" y="78" fill="#0F172A" font-family="monospace" font-size="12">├── index.html          (필수 루트 파일)</text>
+          <text x="28" y="98" fill="#0284C7" font-family="monospace" font-size="12" font-weight="700">└── icons/</text>
+          <text x="28" y="116" fill="#334155" font-family="monospace" font-size="11.5">    ├── .gitkeep        (빈 폴더 생성용)</text>
+          <text x="28" y="134" fill="#334155" font-family="monospace" font-size="11.5">    └── PNG 아이콘 4종  (180·192·512·32)</text>
+
+          <rect x="372" y="10" width="378" height="138" rx="14" fill="#F0F9FF" stroke="#7DD3FC" stroke-width="1.5"/>
+          <text x="392" y="34" fill="#0369A1" font-size="13" font-weight="800">📐 필수 정사각형 PNG 아이콘 4종 규격</text>
+          <rect x="392" y="50" width="82" height="82" rx="14" fill="#0284C7"/>
+          <text x="433" y="88" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="800">512×512</text>
+          <text x="433" y="106" text-anchor="middle" fill="#E0F2FE" font-size="10">PWA 대형</text>
+
+          <rect x="490" y="64" width="68" height="68" rx="12" fill="#0EA5E9"/>
+          <text x="524" y="95" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="800">192×192</text>
+          <text x="524" y="111" text-anchor="middle" fill="#E0F2FE" font-size="9.5">안드로이드</text>
+
+          <rect x="574" y="70" width="62" height="62" rx="12" fill="#38BDF8"/>
+          <text x="605" y="99" text-anchor="middle" fill="#0C4A6E" font-size="10.5" font-weight="800">180×180</text>
+          <text x="605" y="114" text-anchor="middle" fill="#0C4A6E" font-size="9">아이폰 필수</text>
+
+          <rect x="652" y="94" width="76" height="38" rx="8" fill="#BAE6FD"/>
+          <text x="690" y="111" text-anchor="middle" fill="#0C4A6E" font-size="10" font-weight="800">32×32 px</text>
+          <text x="690" y="124" text-anchor="middle" fill="#0369A1" font-size="9">브라우저 탭</text>
+        </svg>`,
+
+      firebaseFlow: `
+        <svg viewBox="0 0 760 120" class="w-full h-auto" xmlns="http://www.w3.org/2000/svg">
+          <g font-family="Noto Sans KR, sans-serif" text-anchor="middle">
+            <rect x="10" y="16" width="170" height="86" rx="14" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.8"/>
+            <text x="95" y="44" font-size="12" font-weight="800" fill="#B45309">STEP 1</text>
+            <text x="95" y="66" font-size="13" font-weight="800" fill="#0F172A">웹 앱 등록 (&lt;/&gt;)</text>
+            <text x="95" y="86" font-size="10.5" fill="#64748B">firebaseConfig 복사</text>
+
+            <text x="194" y="64" font-size="18" fill="#94A3B8" font-weight="800">→</text>
+
+            <rect x="208" y="16" width="170" height="86" rx="14" fill="#F0F9FF" stroke="#7DD3FC" stroke-width="1.8"/>
+            <text x="293" y="44" font-size="12" font-weight="800" fill="#0369A1">STEP 2</text>
+            <text x="293" y="66" font-size="13" font-weight="800" fill="#0F172A">익명 로그인 ON</text>
+            <text x="293" y="86" font-size="10.5" fill="#64748B">Authentication 설정</text>
+
+            <text x="392" y="64" font-size="18" fill="#94A3B8" font-weight="800">→</text>
+
+            <rect x="406" y="16" width="164" height="86" rx="14" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.8"/>
+            <text x="488" y="44" font-size="12" font-weight="800" fill="#047857">STEP 3</text>
+            <text x="488" y="66" font-size="13" font-weight="800" fill="#0F172A">Firestore 생성</text>
+            <text x="488" y="86" font-size="10.5" fill="#64748B">본인 경로 보안 규칙</text>
+
+            <text x="584" y="64" font-size="18" fill="#94A3B8" font-weight="800">→</text>
+
+            <rect x="598" y="16" width="152" height="86" rx="14" fill="#EEF2FF" stroke="#A5B4FC" stroke-width="1.8"/>
+            <text x="674" y="44" font-size="12" font-weight="800" fill="#4338CA">STEP 4</text>
+            <text x="674" y="66" font-size="13" font-weight="800" fill="#0F172A">도메인 승인</text>
+            <text x="674" y="86" font-size="10.5" fill="#64748B">github.io · vercel.app</text>
+          </g>
+        </svg>`,
+
+      vercelFlow: `
+        <svg viewBox="0 0 760 116" class="w-full h-auto" xmlns="http://www.w3.org/2000/svg">
+          <rect x="10" y="14" width="225" height="88" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.8"/>
+          <text x="122" y="42" text-anchor="middle" font-size="12" font-weight="800" fill="#0F172A">1. Add New → Project</text>
+          <text x="122" y="64" text-anchor="middle" font-size="11" fill="#475569">GitHub 저장소 목록에서 검색</text>
+          <text x="122" y="84" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0284C7">안 보이면 GitHub App 권한 허용</text>
+
+          <text x="253" y="63" text-anchor="middle" font-size="18" fill="#0284C7" font-weight="800">→</text>
+
+          <rect x="270" y="14" width="220" height="88" rx="14" fill="#F0F9FF" stroke="#7DD3FC" stroke-width="1.8"/>
+          <text x="380" y="42" text-anchor="middle" font-size="12" font-weight="800" fill="#0369A1">2. Import 클릭</text>
+          <text x="380" y="64" text-anchor="middle" font-size="11" fill="#475569">단일 index.html 정적 앱은</text>
+          <text x="380" y="84" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0369A1">Framework: Other (빌드 명령 없음)</text>
+
+          <text x="508" y="63" text-anchor="middle" font-size="18" fill="#0284C7" font-weight="800">→</text>
+
+          <rect x="525" y="14" width="225" height="88" rx="14" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.8"/>
+          <text x="637" y="42" text-anchor="middle" font-size="12" font-weight="800" fill="#047857">3. Deploy 완료 🎉</text>
+          <text x="637" y="64" text-anchor="middle" font-size="11" fill="#475569">https://앱이름.vercel.app 생성</text>
+          <text x="637" y="84" text-anchor="middle" font-size="10.5" font-weight="700" fill="#059669">이후 main 커밋마다 자동 재배포</text>
+        </svg>`,
+
+      devtoolsCheck: `
+        <svg viewBox="0 0 760 124" class="w-full h-auto" xmlns="http://www.w3.org/2000/svg">
+          <rect x="10" y="10" width="236" height="104" rx="14" fill="#FFF1F2" stroke="#FDA4AF" stroke-width="1.8"/>
+          <text x="28" y="36" fill="#BE123C" font-size="13" font-weight="800">🔴 빨간 Error (반드시 수정)</text>
+          <text x="28" y="60" fill="#881337" font-size="11">• SyntaxError: 키 오타·중복 선언</text>
+          <text x="28" y="78" fill="#881337" font-size="11">• ReferenceError: CDN 스크립트 누락</text>
+          <text x="28" y="96" fill="#881337" font-size="11">• 404 Not Found: 아이콘 경로 불일치</text>
+
+          <rect x="262" y="10" width="236" height="104" rx="14" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.8"/>
+          <text x="280" y="36" fill="#B45309" font-size="13" font-weight="800">🟡 노란 Warning (점검/참고)</text>
+          <text x="280" y="60" fill="#78350F" font-size="11">• Tailwind CDN 경고 → 무시 가능</text>
+          <text x="280" y="78" fill="#78350F" font-size="11">• apple-mobile-web-app-capable</text>
+          <text x="280" y="96" fill="#92400E" font-size="11" font-weight="700">  → mobile-web-app-capable 병기</text>
+
+          <rect x="514" y="10" width="236" height="104" rx="14" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.8"/>
+          <text x="532" y="36" fill="#047857" font-size="13" font-weight="800">🟢 최종 통과 기준</text>
+          <text x="532" y="60" fill="#065F46" font-size="11">• Ctrl + Shift + R 강력 새로고침</text>
+          <text x="532" y="78" fill="#065F46" font-size="11">• Console 빨간 오류 0건</text>
+          <text x="532" y="96" fill="#065F46" font-size="11">• Network 탭 아이콘 200 OK</text>
+        </svg>`,
+
+      mobileLoop: `
+        <svg viewBox="0 0 760 120" class="w-full h-auto" xmlns="http://www.w3.org/2000/svg">
+          <rect x="10" y="14" width="355" height="92" rx="14" fill="#F0F9FF" stroke="#7DD3FC" stroke-width="1.8"/>
+          <text x="28" y="38" fill="#0369A1" font-size="13" font-weight="800">📱 아이폰(Safari) 홈 화면 설치 순서</text>
+          <text x="28" y="60" fill="#334155" font-size="11.5">1. Safari로 배포 URL 접속 (크롬 X)</text>
+          <text x="28" y="78" fill="#334155" font-size="11.5">2. 하단 [공유 ⬆️] → [홈 화면에 추가]</text>
+          <text x="28" y="95" fill="#0284C7" font-size="11" font-weight="700">※ 아이콘이 안 바뀌면 기존 바로가기 삭제 후 재추가!</text>
+
+          <rect x="395" y="14" width="355" height="92" rx="14" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.8"/>
+          <text x="413" y="38" fill="#047857" font-size="13" font-weight="800">🔄 일상 업데이트 무한 루프</text>
+          <text x="413" y="62" fill="#065F46" font-size="12" font-weight="700">코드 수정 → GitHub main 커밋 → 자동 배포</text>
+          <text x="413" y="84" fill="#334155" font-size="11.5">1~2분 뒤 스마트폰에서 새로고침하면 최신 앱 반영 완료</text>
+        </svg>`
+    };
+
+    /* =========================================================================
+       2. 기본 가이드북 데이터 (0장 ~ 5장 · 총 60분 완주 코스)
+    ========================================================================= */
+    const CHAPTERS = [
+      { id: "0", num: "0장", title: "준비물 & 3줄 용어 정리", minutes: 5, summary: "GitHub·Firebase·Vercel 역할을 이해하고 자동 번역 함정을 미리 차단합니다." },
+      { id: "1", num: "1장", title: "GitHub 저장소 & icons/ 폴더 세팅", minutes: 10, summary: "코드를 올릴 Public 저장소를 만들고 PNG 아이콘 4종과 폴더 구조를 세팅합니다." },
+      { id: "2", num: "2장", title: "Firebase 연동 (인증 · Firestore)", minutes: 15, summary: "한글 키 오타 없이 설정을 연결하고 익명 인증·DB·도메인·보안 규칙을 설정합니다." },
+      { id: "3", num: "3장", title: "Vercel 연결 & 무료 배포", minutes: 10, summary: "GitHub 저장소를 Vercel에 Import해 별도 빌드 설정 없이 라이브 URL을 얻습니다." },
+      { id: "4", num: "4장", title: "브라우저 검증 & 오류 탈출", minutes: 10, summary: "개발자 도구(F12)로 빨간 오류, 404 경로, 메타 태그 경고를 깔끔히 해결합니다." },
+      { id: "5", num: "5장", title: "모바일 홈 화면 추가 & 업데이트 루프", minutes: 10, summary: "스마트폰에 진짜 앱처럼 아이콘을 설치하고 일상 업데이트 흐름을 익힙니다." }
+    ];
+
+    const DEFAULT_ITEMS = [
+      /* ----- 0장 ----- */
+      {
+        id: "step-0-1",
+        chapterId: "0",
+        title: "GitHub · Firebase · Vercel 3줄 역할 이해하기",
+        goal: "세 가지 무료 도구가 앱 제작에서 각각 어떤 역할을 맡는지 1분 만에 감을 잡습니다.",
+        clickPath: "무료 계정 3곳 가입: github.com → console.firebase.google.com → vercel.com (모두 Google/GitHub 소셜 로그인 가능)",
+        verify: "GitHub(코드 보관 창고), Firebase(실시간 DB·로그인), Vercel(무료 웹앱 주소 배포) 세 곳에 로그인 완료된 화면.",
+        fix: "Vercel 가입 시 'Continue with GitHub'으로 가입하면 3장에서 저장소 연결이 훨씬 쉬워집니다.",
+        svgKey: "overview",
+        tags: ["용어", "준비물", "GitHub", "Firebase", "Vercel"],
+        isCustom: false
+      },
+      {
+        id: "step-0-2",
+        chapterId: "0",
+        title: "필수 준비물 확인 & 브라우저 자동 번역 끄기",
+        goal: "코드 복사 중 한글 자동 번역 때문에 발생하는 치명적인 문법 오류를 원천 차단합니다.",
+        clickPath: "크롬 주소창 우측 [번역 아이콘] 클릭 → [영어(원문) 표시] 선택 → '이 사이트는 번역 안 함' 체크",
+        verify: "Firebase 콘솔과 GitHub 화면의 코드 영역이 영문 원본(`appId`, `projectId` 등)으로 표시됨.",
+        fix: "이미 번역된 채 복사했다면 '앱 ID'를 `appId`로, '측정 ID'를 `measurementId`로 영문 복구하세요.",
+        warning: "⚠️ 초보자 1위 실수: 브라우저 자동 번역이 켜져 있으면 `appId`가 `앱 ID`로 바뀌어 스크립트 전체가 먹통이 됩니다!",
+        svgKey: "translateTrap",
+        tags: ["자동번역", "오타", "준비물", "경고"],
+        isCustom: false
+      },
+
+      /* ----- 1장 ----- */
+      {
+        id: "step-1-1",
+        chapterId: "1",
+        title: "Public 저장소 생성 & index.html 업로드",
+        goal: "내 앱의 중심 파일인 단일 index.html을 GitHub 저장소 최상단(루트)에 안전하게 올립니다.",
+        clickPath: "GitHub 우측 상단 [+] → New repository → 영문 이름 입력(예: my-first-app) → Public 선택 → Create → Add file → Upload files → index.html 드래그 → Commit changes",
+        verify: "저장소 Code 탭의 `main` 브랜치 맨 바깥쪽에 `index.html` 파일이 보임.",
+        fix: "index.html이 하위 폴더 안에 들어갔다면 루트로 다시 업로드해야 404 페이지가 뜨지 않습니다.",
+        tags: ["GitHub", "저장소", "index.html", "업로드"],
+        isCustom: false
+      },
+      {
+        id: "step-1-2",
+        chapterId: "1",
+        title: "icons/ 폴더 생성(.gitkeep) & PNG 4종 규격 업로드",
+        goal: "빈 폴더 생성 버튼이 없는 GitHub 웹에서 `icons/` 폴더를 만들고 아이폰·PWA 아이콘 4종을 넣습니다.",
+        clickPath: "Add file → Create new file → 파일명 칸에 `icons/.gitkeep` 입력 후 Commit → 생성된 `icons` 폴더 클릭 → Add file → Upload files로 PNG 4종 업로드",
+        verify: "`icons/` 폴더 안에 `apple-touch-icon.png`(180×180), `icon-192.png`(192×192), `icon-512.png`(512×512), `favicon-32x32.png`(32×32) 4개가 모두 보임.",
+        fix: "아이폰 아이콘은 흰 테두리를 잘라내 배경이 끝까지 찬 180×180 정사각형 PNG로 저장해야 가장 깔끔합니다.",
+        svgKey: "githubFolder",
+        codeLang: "html (<head> 안쪽 <title> 바로 아래 삽입)",
+        code: `<!-- 아이폰(iOS) 홈 화면 & 파비콘/PWA 아이콘 -->
+<link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+<link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32x32.png" />
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+<link rel="icon" type="image/png" sizes="512x512" href="./icons/icon-512.png" />`,
+        tags: ["icons", ".gitkeep", "180x180", "192x192", "512x512", "32x32", "파비콘"],
+        isCustom: false
+      },
+      {
+        id: "step-1-3",
+        chapterId: "1",
+        title: "불필요한 작업 브랜치 정리 (main 보호)",
+        goal: "작업 중 실수로 만든 보조 브랜치(예: `icon`)를 정리해 배포 기준 혼선을 없앱니다.",
+        clickPath: "저장소 Code 탭 → [Branches] 클릭 → `main` 외에 병합 완료된 보조 브랜치 우측의 [휴지통 아이콘] 클릭",
+        verify: "Default 표시가 붙은 `main` 브랜치만 깔끔하게 남아 있고 `index.html`과 `icons/`가 정상 존재함.",
+        fix: "절대 `Default` 표시가 있는 `main` 브랜치는 지우지 마세요! 삭제 전 파일이 `main`에 있는지 먼저 확인합니다.",
+        tags: ["브랜치", "main", "삭제", "GitHub"],
+        isCustom: false
+      },
+
+      /* ----- 2장 ----- */
+      {
+        id: "step-2-1",
+        chapterId: "2",
+        title: "Firebase 웹 앱 등록 & firebaseConfig 정확히 넣기",
+        goal: "Firebase 프로젝트 설정값을 영문 키 오타나 중복 선언 없이 코드에 연결합니다.",
+        clickPath: "Firebase 콘솔 → 프로젝트 생성/선택 → 프로젝트 설정(톱니바퀴) → 내 앱 → 웹(</>) 추가 → firebaseConfig 객체 복사 → index.html 설정 변수에 붙여넣기",
+        verify: "코드 안에 `firebaseConfig`가 단 한 번만 선언되어 있고, 모든 키 이름이 영문(`apiKey`, `projectId`, `appId` 등)으로 일치함.",
+        fix: "`const firebaseConfig`와 `let firebaseConfig`를 둘 다 써서 중복 선언(SyntaxError)이 나지 않도록 기존 null 자리에 덮어쓰세요.",
+        warning: "⚠️ `projectId`가 한글로 번역되거나 `앱 ID`, `측정 ID`로 들어가면 연결이 완전히 실패합니다.",
+        codeLang: "javascript (올바른 firebaseConfig 형식 예시)",
+        code: `const GITHUB_PAGES_FIREBASE_CONFIG = {
+  apiKey: "AIzaSy...",
+  authDomain: "my-app.firebaseapp.com",
+  projectId: "my-app-id",
+  storageBucket: "my-app.firebasestorage.app",
+  messagingSenderId: "1234567890",
+  appId: "1:1234567890:web:abcdef123456"
+};`,
+        tags: ["Firebase", "firebaseConfig", "appId", "오타", "중복선언"],
+        isCustom: false
+      },
+      {
+        id: "step-2-2",
+        chapterId: "2",
+        title: "익명(Anonymous) 인증 활성화 & Firestore 생성",
+        goal: "회원가입 절차 없이도 접속 즉시 사용자별 고유 ID로 데이터를 저장할 수 있게 준비합니다.",
+        clickPath: "좌측 메뉴 [빌드 → Authentication] → 시작하기 → Sign-in method → [익명(Anonymous)] 사용 설정 저장 → [빌드 → Firestore Database] → 데이터베이스 만들기(프로덕션 모드)",
+        verify: "Authentication 제공업체 목록에 '익명: 사용 설정됨' 표시가 뜨고, Firestore 데이터 탭이 열림.",
+        fix: "익명 인증을 켜지 않으면 앱에서 `auth/operation-not-allowed` 오류가 발생하며 클라우드 저장이 막힙니다.",
+        svgKey: "firebaseFlow",
+        tags: ["익명인증", "Anonymous", "Firestore", "데이터베이스"],
+        isCustom: false
+      },
+      {
+        id: "step-2-3",
+        chapterId: "2",
+        title: "승인된 도메인 추가 & Firestore 보안 규칙 적용",
+        goal: "배포된 내 웹앱 도메인에서만 인증을 허용하고, 본인 데이터만 읽고 쓰도록 보안을 잠급니다.",
+        clickPath: "Authentication → Settings → [승인된 도메인] → 도메인 추가(예: `내아이디.github.io`, `내앱.vercel.app`) → Firestore → [규칙(Rules)] 탭에 아래 코드 붙여넣기 → [게시]",
+        verify: "승인된 도메인 목록에 내 배포 주소가 추가되었고, Firestore 규칙 게시가 에러 없이 완료됨.",
+        fix: "승인된 도메인을 안 넣으면 배포 주소에서 `auth/unauthorized-domain` 에러가 뜹니다. `https://`와 슬래시(`/`)는 빼고 도메인만 적으세요.",
+        codeLang: "firestore.rules (사용자 본인 경로만 읽기/쓰기 허용)",
+        code: `rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /artifacts/{appId}/users/{userId}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+  }
+}`,
+        tags: ["승인된도메인", "보안규칙", "Firestore Rules", "권한"],
+        isCustom: false
+      },
+
+      /* ----- 3장 ----- */
+      {
+        id: "step-3-1",
+        chapterId: "3",
+        title: "Vercel 프로젝트 가져오기 (Import) & GitHub 권한 확인",
+        goal: "GitHub에 올린 저장소를 Vercel과 연결해 프로젝트 목록에 나타나게 합니다.",
+        clickPath: "Vercel 대시보드 우측 상단 [+ Create New / Add New] → [Project] → Import Git Repository에서 저장소 검색 → [Import] 클릭",
+        verify: "저장소 이름이 보이며 Configure Project(프로젝트 설정) 화면으로 넘어감.",
+        fix: "GitHub에 올렸는데 목록에 안 보이면 [Adjust GitHub App Permissions]를 눌러 해당 저장소 접근 권한을 허용하고, 좌측 팀/계정이 맞는지 확인하세요.",
+        svgKey: "vercelFlow",
+        tags: ["Vercel", "Import", "GitHub App", "권한", "안뜰때"],
+        isCustom: false
+      },
+      {
+        id: "step-3-2",
+        chapterId: "3",
+        title: "빌드 설정 없이 Deploy 실행 & 라이브 URL 확인",
+        goal: "복잡한 빌드 명령 없이 단일 HTML 웹앱을 1분 만에 전 세계에 공개합니다.",
+        clickPath: "Configure Project 화면 → Framework Preset은 기본값(`Other`) 유지 → Build Command 비워둠 → 하단 [Deploy] 버튼 클릭",
+        verify: "축하 폭죽 화면과 함께 `https://프로젝트명.vercel.app` 주소가 생성되고 클릭 시 앱 첫 화면이 정상 열림.",
+        fix: "배포 후 Firebase 동기화가 안 되면 방금 생성된 `프로젝트명.vercel.app` 주소를 2장 3단계의 Firebase 승인된 도메인에 추가하세요.",
+        tags: ["Deploy", "vercel.app", "배포", "단일HTML"],
+        isCustom: false
+      },
+
+      /* ----- 4장 ----- */
+      {
+        id: "step-4-1",
+        chapterId: "4",
+        title: "F12 Console 오류 확인 & Ctrl+Shift+R 강력 새로고침",
+        goal: "실제 배포된 주소에서 빨간 치명적 오류와 무시해도 되는 경고를 정확히 구분합니다.",
+        clickPath: "배포된 앱 주소 접속 → 키보드 [F12] → [Console] 탭 클릭 → [Ctrl + Shift + R](맥: Cmd+Shift+R)로 캐시 무시 새로고침",
+        verify: "Console 탭에 빨간색 `X Error`가 0건이고, 상단 클라우드 동기화 배지가 정상 연결 상태로 표시됨.",
+        fix: "GitHub 저장소 화면이 아니라 반드시 실제 배포 URL(`github.io` 또는 `vercel.app`)에서 F12를 열어야 내 앱의 오류를 볼 수 있습니다.",
+        svgKey: "devtoolsCheck",
+        tags: ["F12", "Console", "강력새로고침", "오류확인", "DevTools"],
+        isCustom: false
+      },
+      {
+        id: "step-4-2",
+        chapterId: "4",
+        title: "mobile-web-app-capable 경고 해소 & Network 404 점검",
+        goal: "구형 iOS 메타 태그 지원 중단 경고를 없애고 아이콘 파일이 404 없이 불러와지는지 검증합니다.",
+        clickPath: "F12 → [Network] 탭 → 새로고침 후 `icons/` 파일 상태가 `200`인지 확인 → `index.html` `<head>`에 아래 표준 메타 태그 1줄 추가 후 커밋",
+        verify: "Network 탭의 모든 `.png` 아이콘 상태가 `200`이고, Console에서 `apple-mobile-web-app-capable is deprecated` 경고가 사라짐.",
+        fix: "Tailwind CDN 운영 경고(`cdn.tailwindcss.com should not be used in production`)는 단일 HTML 구조에서는 정상 현상이므로 무시해도 됩니다.",
+        codeLang: "html (표준 + iOS 호환 메타 태그)",
+        code: `<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="내 앱 이름" />`,
+        tags: ["mobile-web-app-capable", "404", "Network", "Tailwind경고"],
+        isCustom: false
+      },
+
+      /* ----- 5장 ----- */
+      {
+        id: "step-5-1",
+        chapterId: "5",
+        title: "아이폰 Safari 홈 화면에 추가 & 아이콘 재추가 팁",
+        goal: "웹앱을 스마트폰 바탕화면에 설치해 주소창 없는 진짜 어플(PWA)처럼 실행합니다.",
+        clickPath: "아이폰 Safari 앱 실행 → 배포 URL 접속 → 화면 하단 중앙 [공유(⬆️)] 버튼 → [홈 화면에 추가] → 이름 확인 후 [추가]",
+        verify: "바탕화면에 내가 만든 180×180 아이콘이 표시되고, 누르면 전체 화면 앱으로 깔끔하게 실행됨.",
+        fix: "아이콘을 바꿨는데 예전 이미지가 계속 뜨면, 홈 화면의 기존 바로가기를 삭제한 뒤 Safari 탭을 닫고 새로 접속해 다시 추가하세요.",
+        svgKey: "mobileLoop",
+        tags: ["아이폰", "Safari", "홈화면에추가", "PWA", "캐시"],
+        isCustom: false
+      },
+      {
+        id: "step-5-2",
+        chapterId: "5",
+        title: "일상 업데이트 & 가이드북 무한 확장 루프",
+        goal: "앱 기능을 개선하거나 새로운 학습 요약·이미지를 추가할 때의 표준 작업 순서를 익힙니다.",
+        clickPath: "수정 사항 반영 → GitHub `main` 브랜치 Commit changes → 1~2분 뒤 Vercel / GitHub Pages 자동 재배포 확인 → 앱에서 Ctrl+Shift+R 확인",
+        verify: "GitHub 커밋 옆 초록색 체크(✓)가 뜨고, 배포 주소에서 수정한 내용과 새 이미지가 정상 표시됨.",
+        fix: "새로운 트러블슈팅 경험이 생기면 이 가이드북 우측 상단 [+ 새 항목 추가] 버튼으로 바로 기록해 두세요!",
+        tags: ["업데이트", "Commit", "자동배포", "유지보수"],
+        isCustom: false
+      }
+    ];
+
+    /* =========================================================================
+       3. 저장소 추상화 계층 (localStorage 기본 + 추후 Firebase 연동용 훅)
+       - 추후 Firebase Firestore를 연결할 때는 save()/load() 내부만 교체하면 됨
+    ========================================================================= */
+    const STORAGE_KEY = "pwa_beginner_guidebook_v1";
+
+    const StorageAdapter = {
+      load() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return null;
+          return JSON.parse(raw);
+        } catch (err) {
+          console.error("로컬 스토리지 불러오기 오류:", err);
+          return null;
+        }
+      },
+      save(stateObj) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(stateObj));
+          // [Firebase 확장 포인트] 추후 window.firebaseGuideSync?.save(stateObj) 호출 가능
+        } catch (err) {
+          console.error("로컬 스토리지 저장 오류:", err);
+          showToast("브라우저 저장 공간 오류로 저장에 실패했습니다.");
+        }
+      },
+      clear() {
+        try {
+          localStorage.removeItem(STORAGE_KEY);
+        } catch (err) {
+          console.error("로컬 스토리지 초기화 오류:", err);
+        }
+      }
+    };
+
+    /* =========================================================================
+       4. 앱 전역 상태 및 필터 상태
+    ========================================================================= */
+    let appState = {
+      customItems: [],   // 사용자가 추가한 가이드 항목 배열
+      completedIds: []   // 완료 체크된 항목 ID 배열
+    };
+
+    let selectedChapter = "ALL"; // "ALL" 또는 "0" ~ "5"
+    let searchQuery = "";
+    let statusFilter = "all";    // "all" | "todo" | "custom"
+    let pendingConfirmAction = null;
+
+    /* 전체 항목(기본 + 사용자 추가) 반환 */
+    function getAllItems() {
+      return [...DEFAULT_ITEMS, ...appState.customItems];
+    }
+
+    /* 초기 상태 복원 */
+    function initState() {
+      const saved = StorageAdapter.load();
+      if (saved && typeof saved === "object") {
+        appState.customItems = Array.isArray(saved.customItems) ? saved.customItems : [];
+        appState.completedIds = Array.isArray(saved.completedIds) ? saved.completedIds : [];
+      }
+    }
+
+    function persistAndRender() {
+      StorageAdapter.save(appState);
+      renderAll();
+    }
+
+    /* =========================================================================
+       5. 토스트 & 클립보드 복사 (iFrame 호환 document.execCommand('copy') 사용)
+    ========================================================================= */
+    let toastTimer = null;
+    function showToast(message) {
+      const box = document.getElementById("toastBox");
+      if (!box) return;
+      box.textContent = message;
+      box.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => box.classList.add("hidden"), 2600);
+    }
+
+    function copyTextToClipboard(text, successMsg = "클립보드에 복사되었습니다!") {
+      const temp = document.createElement("textarea");
+      temp.value = text;
+      temp.setAttribute("readonly", "");
+      temp.style.position = "fixed";
+      temp.style.top = "-9999px";
+      temp.style.opacity = "0";
+      document.body.appendChild(temp);
+      temp.focus();
+      temp.select();
+      try {
+        const ok = document.execCommand("copy");
+        showToast(ok ? successMsg : "복사에 실패했습니다. 직접 드래그해 복사해 주세요.");
+      } catch (err) {
+        console.error("클립보드 복사 오류:", err);
+        showToast("복사에 실패했습니다. 직접 드래그해 복사해 주세요.");
+      }
+      document.body.removeChild(temp);
+    }
+
+    function copyStepCode(itemId) {
+      const item = getAllItems().find(it => it.id === itemId);
+      if (!item || !item.code) return;
+      copyTextToClipboard(item.code, "📋 코드가 클립보드에 복사되었습니다!");
+    }
+
+    /* HTML 이스케이프 유틸리티 (XSS 방지) */
+    function escapeHTML(str) {
+      if (!str) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    /* =========================================================================
+       6. 검색 · 챕터 선택 · 상태 필터 핸들러
+    ========================================================================= */
+    function selectChapter(chapterId) {
+      selectedChapter = chapterId;
+      renderAll();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function handleSearchInput(val) {
+      searchQuery = val.trim();
+      // 데스크톱·모바일 검색 입력창 동기화
+      const dInput = document.getElementById("desktopSearchInput");
+      const mInput = document.getElementById("mobileSearchInput");
+      if (dInput && dInput.value !== val) dInput.value = val;
+      if (mInput && mInput.value !== val) mInput.value = val;
+
+      document.getElementById("desktopSearchClear")?.classList.toggle("hidden", !searchQuery);
+      document.getElementById("mobileSearchClear")?.classList.toggle("hidden", !searchQuery);
+      renderContent();
+    }
+
+    function clearSearch() {
+      handleSearchInput("");
+    }
+
+    function setStatusFilter(filterVal) {
+      statusFilter = filterVal;
+      const mobileSel = document.getElementById("mobileStatusSelect");
+      if (mobileSel) mobileSel.value = filterVal;
+
+      document.querySelectorAll(".filter-tab").forEach(btn => {
+        const active = btn.dataset.filter === filterVal;
+        btn.className = active
+          ? "filter-tab py-1.5 rounded-lg bg-white text-brand-700 shadow-sm transition"
+          : "filter-tab py-1.5 rounded-lg text-slate-500 hover:text-slate-700 transition";
+      });
+      renderContent();
+    }
+
+    function clearFiltersAndSearch() {
+      selectedChapter = "ALL";
+      setStatusFilter("all");
+      handleSearchInput("");
+      renderAll();
+    }
+
+    /* 현재 필터에 맞는 항목만 추출 */
+    function getFilteredItems() {
+      const q = searchQuery.toLowerCase();
+      return getAllItems().filter(item => {
+        if (selectedChapter !== "ALL" && item.chapterId !== selectedChapter) return false;
+        if (statusFilter === "todo" && appState.completedIds.includes(item.id)) return false;
+        if (statusFilter === "custom" && !item.isCustom) return false;
+
+        if (q) {
+          const hay = [
+            item.title,
+            item.goal,
+            item.clickPath,
+            item.verify,
+            item.fix,
+            item.warning || "",
+            item.code || "",
+            (item.tags || []).join(" ")
+          ].join(" ").toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    /* =========================================================================
+       7. 체크박스 토글 (개별 단계 & 장 전체 체크)
+    ========================================================================= */
+    function toggleStepComplete(itemId) {
+      const idx = appState.completedIds.indexOf(itemId);
+      if (idx > -1) {
+        appState.completedIds.splice(idx, 1);
+      } else {
+        appState.completedIds.push(itemId);
+        showToast("✅ 단계 완료 체크되었습니다!");
+      }
+      persistAndRender();
+    }
+
+    function toggleChapterComplete(chapterId) {
+      const chapterItems = getAllItems().filter(it => it.chapterId === chapterId);
+      const allDone = chapterItems.length > 0 && chapterItems.every(it => appState.completedIds.includes(it.id));
+
+      chapterItems.forEach(it => {
+        const idx = appState.completedIds.indexOf(it.id);
+        if (allDone && idx > -1) {
+          appState.completedIds.splice(idx, 1);
+        } else if (!allDone && idx === -1) {
+          appState.completedIds.push(it.id);
+        }
+      });
+      showToast(allDone ? `${chapterId}장 완료 체크를 해제했습니다.` : `🎉 ${chapterId}장의 모든 단계를 완료했습니다!`);
+      persistAndRender();
+    }
+
+    function toggleAllChaptersCheck(markDone) {
+      const visible = getFilteredItems();
+      if (!visible.length) return;
+      visible.forEach(it => {
+        const idx = appState.completedIds.indexOf(it.id);
+        if (markDone && idx === -1) appState.completedIds.push(it.id);
+      });
+      showToast(`보이는 ${visible.length}개 단계를 모두 완료 처리했습니다!`);
+      persistAndRender();
+    }
+
+    /* =========================================================================
+       8. UI 렌더링 (진행률, 목차, 본문 카드)
+    ========================================================================= */
+    function renderAll() {
+      renderProgress();
+      renderNavigation();
+      renderContent();
+    }
+
+    /* 상단 진행률 및 남은 시간 계산 */
+    function renderProgress() {
+      const allItems = getAllItems();
+      const total = allItems.length;
+      const done = allItems.filter(it => appState.completedIds.includes(it.id)).length;
+      const pct = total ? Math.round((done / total) * 100) : 0;
+
+      ["header", "mobile"].forEach(prefix => {
+        const pctEl = document.getElementById(`${prefix}ProgressPct`);
+        const cntEl = document.getElementById(`${prefix}ProgressCount`);
+        const barEl = document.getElementById(`${prefix}ProgressBar`);
+        if (pctEl) pctEl.textContent = pct;
+        if (cntEl) cntEl.textContent = `(${done}/${total})`;
+        if (barEl) barEl.style.width = `${pct}%`;
+      });
+
+      // 장별 미완료 비율에 따른 남은 예상 시간 계산 (총 60분 기준)
+      let remainingMin = 0;
+      CHAPTERS.forEach(ch => {
+        const chItems = allItems.filter(it => it.chapterId === ch.id);
+        if (!chItems.length) return;
+        const chDone = chItems.filter(it => appState.completedIds.includes(it.id)).length;
+        remainingMin += Math.round(ch.minutes * ((chItems.length - chDone) / chItems.length));
+      });
+      const remEl = document.getElementById("heroRemainingTime");
+      if (remEl) remEl.textContent = remainingMin === 0 ? "완주 🎉" : `약 ${remainingMin}분`;
+
+      const customBadge = document.getElementById("sidebarCustomCount");
+      if (customBadge) customBadge.textContent = `내 항목 ${appState.customItems.length}`;
+    }
+
+    /* 좌측(데스크톱) & 상단(모바일) 목차 렌더링 */
+    function renderNavigation() {
+      const allItems = getAllItems();
+      const desktopNav = document.getElementById("desktopChapterNav");
+      const mobileNav = document.getElementById("mobileChapterNav");
+
+      const allBtnActive = selectedChapter === "ALL";
+      let desktopHTML = `
+        <button onclick="selectChapter('ALL')"
+          class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-left text-xs font-bold transition ${allBtnActive ? 'bg-brand-600 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100'}">
+          <span>📚 전체 보기 (0장 ~ 5장)</span>
+          <span class="px-1.5 py-0.5 rounded-md text-[10px] ${allBtnActive ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'}">${allItems.length}</span>
+        </button>`;
+
+      let mobileHTML = `
+        <button onclick="selectChapter('ALL')"
+          class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold transition ${allBtnActive ? 'bg-brand-600 text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-600'}">
+          전체
+        </button>`;
+
+      CHAPTERS.forEach(ch => {
+        const chItems = allItems.filter(it => it.chapterId === ch.id);
+        const chDone = chItems.filter(it => appState.completedIds.includes(it.id)).length;
+        const isDoneAll = chItems.length > 0 && chDone === chItems.length;
+        const isActive = selectedChapter === ch.id;
+
+        desktopHTML += `
+          <button onclick="selectChapter('${ch.id}')"
+            class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-left transition ${isActive ? 'bg-brand-50 text-brand-700 ring-1 ring-brand-200 font-extrabold' : 'text-slate-600 hover:bg-slate-50 font-semibold'}">
+            <div class="min-w-0">
+              <div class="text-xs truncate">${ch.num}. ${ch.title}</div>
+              <div class="text-[10px] ${isActive ? 'text-brand-500' : 'text-slate-400'} mt-0.5">${ch.minutes}분 · ${chDone}/${chItems.length} 완료</div>
+            </div>
+            <span class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 ${isDoneAll ? 'bg-emerald-500 text-white' : isActive ? 'bg-brand-100 text-brand-700' : 'bg-slate-100 text-slate-400'}">
+              ${isDoneAll ? '✓' : ch.id}
+            </span>
+          </button>`;
+
+        mobileHTML += `
+          <button onclick="selectChapter('${ch.id}')"
+            class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1 ${isActive ? 'bg-brand-600 text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-600'}">
+            <span>${ch.num}</span>
+            ${isDoneAll ? '<span class="text-emerald-300">✓</span>' : ''}
+          </button>`;
+      });
+
+      if (desktopNav) desktopNav.innerHTML = desktopHTML;
+      if (mobileNav) mobileNav.innerHTML = mobileHTML;
+    }
+
+    /* 가이드북 본문(챕터 + 4줄 카드 UI) 렌더링 */
+    function renderContent() {
+      const filtered = getFilteredItems();
+      const container = document.getElementById("guideContentContainer");
+      const emptyBox = document.getElementById("emptyStateBox");
+      const hero = document.getElementById("heroBanner");
+
+      // 검색 중이거나 특정 장만 볼 때는 히어로 배너 숨겨서 집중도 향상
+      if (hero) {
+        hero.classList.toggle("hidden", selectedChapter !== "ALL" || Boolean(searchQuery));
+      }
+
+      // 상단 상태 표시줄 업데이트
+      const chMeta = CHAPTERS.find(c => c.id === selectedChapter);
+      const titleText = searchQuery
+        ? `"${searchQuery}" 검색 결과`
+        : chMeta
+          ? `${chMeta.num}. ${chMeta.title}`
+          : "전체 가이드 (0장 ~ 5장)";
+      document.getElementById("viewTitleLabel").textContent = titleText;
+      document.getElementById("visibleCountBadge").textContent = `${filtered.length}개 단계`;
+
+      if (!filtered.length) {
+        container.innerHTML = "";
+        emptyBox.classList.remove("hidden");
+        return;
+      }
+      emptyBox.classList.add("hidden");
+
+      // 챕터별로 묶어서 출력
+      const visibleChapters = CHAPTERS.filter(ch => filtered.some(it => it.chapterId === ch.id));
+
+      container.innerHTML = visibleChapters.map(ch => {
+        const chFilteredItems = filtered.filter(it => it.chapterId === ch.id);
+        const chAllItems = getAllItems().filter(it => it.chapterId === ch.id);
+        const chDoneCount = chAllItems.filter(it => appState.completedIds.includes(it.id)).length;
+        const chCompleteAll = chAllItems.length > 0 && chDoneCount === chAllItems.length;
+
+        return `
+          <section class="chapter-block space-y-4">
+            <!-- 챕터 헤더 카드 (장별 완료 체크박스 포함) -->
+            <div class="chapter-header-card bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="space-y-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="px-2.5 py-0.5 text-xs font-extrabold bg-brand-600 text-white rounded-full">${ch.num}</span>
+                  <span class="text-xs font-bold text-slate-400">⏱ 예상 ${ch.minutes}분</span>
+                  <span class="text-xs font-bold ${chCompleteAll ? 'text-emerald-600' : 'text-brand-600'}">${chDoneCount} / ${chAllItems.length} 완료</span>
+                </div>
+                <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">${ch.title}</h2>
+                <p class="text-xs sm:text-sm text-slate-500">${ch.summary}</p>
+              </div>
+              <label class="no-print inline-flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border cursor-pointer shrink-0 transition ${chCompleteAll ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-brand-50 hover:border-brand-200'}">
+                <input type="checkbox" ${chCompleteAll ? "checked" : ""} onchange="toggleChapterComplete('${ch.id}')"
+                  class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer" />
+                <span class="text-xs font-extrabold">${chCompleteAll ? '이 장 완료됨 ✓' : '이 장 완료 체크'}</span>
+              </label>
+            </div>
+
+            <!-- 챕터 소속 단계 카드 리스트 -->
+            <div class="space-y-4">
+              ${chFilteredItems.map((item, idx) => buildStepCardHTML(item, idx + 1)).join("")}
+            </div>
+          </section>`;
+      }).join("");
+    }
+
+    /* 개별 단계 4줄 카드 HTML 빌더 */
+    function buildStepCardHTML(item, orderNum) {
+      const isDone = appState.completedIds.includes(item.id);
+      const safeTitle = escapeHTML(item.title);
+      const safeGoal = escapeHTML(item.goal);
+      const safePath = escapeHTML(item.clickPath);
+      const safeVerify = escapeHTML(item.verify || "화면에서 정상 반영 여부를 확인하세요.");
+      const safeFix = escapeHTML(item.fix || "오류 발생 시 F12 Console 메시지를 먼저 확인하세요.");
+
+      /* 시각 자료 영역 (내장 SVG 또는 사용자 이미지 URL 미리보기) */
+      let visualBlock = "";
+      if (item.imageUrl) {
+        const safeUrl = escapeHTML(item.imageUrl);
+        visualBlock = `
+          <div class="rounded-2xl border border-slate-200 bg-slate-50 p-3 space-y-2">
+            <div class="flex items-center justify-between text-[11px] font-bold text-slate-500">
+              <span>🖼️ 첨부 가이드 이미지</span>
+              <span class="font-mono text-[10px] truncate max-w-[220px]">${safeUrl}</span>
+            </div>
+            <img src="${safeUrl}" alt="${safeTitle}"
+              onerror="this.src='https://placehold.co/800x320/E0F2FE/0369A1?text=Image+Not+Found+(Check+Path)'"
+              class="w-full max-h-72 object-contain rounded-xl bg-white border border-slate-200/80" />
+          </div>`;
+      } else if (item.svgKey && SVG_DIAGRAMS[item.svgKey]) {
+        visualBlock = `
+          <div class="rounded-2xl border border-brand-100 bg-white p-3.5 overflow-x-auto">
+            <div class="text-[11px] font-extrabold text-brand-700 mb-2">📊 한눈에 보는 시각 다이어그램</div>
+            <div class="min-w-[540px]">${SVG_DIAGRAMS[item.svgKey]}</div>
+          </div>`;
+      }
+
+      /* 코드 블록 영역 (원클릭 복사 버튼 포함) */
+      let codeBlock = "";
+      if (item.code) {
+        codeBlock = `
+          <div class="rounded-2xl overflow-hidden border border-slate-800 bg-slate-900 text-slate-100">
+            <div class="flex items-center justify-between px-4 py-2 bg-slate-800/90 border-b border-slate-700">
+              <span class="text-[11px] font-mono font-bold text-sky-300">${escapeHTML(item.codeLang || "code")}</span>
+              <button onclick="copyStepCode('${item.id}')"
+                class="no-print px-2.5 py-1 bg-brand-600 hover:bg-brand-500 text-white text-[11px] font-bold rounded-lg transition flex items-center gap-1">
+                📋 복사
+              </button>
+            </div>
+            <pre class="p-4 text-xs font-mono leading-relaxed overflow-x-auto text-sky-100"><code>${escapeHTML(item.code)}</code></pre>
+          </div>`;
+      }
+
+      /* 경고 배너 영역 */
+      const warningBlock = item.warning ? `
+        <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs sm:text-sm font-bold text-amber-900 leading-relaxed">
+          ${escapeHTML(item.warning)}
+        </div>` : "";
+
+      /* 태그 칩 */
+      const tagsBlock = (item.tags && item.tags.length) ? `
+        <div class="flex flex-wrap items-center gap-1.5 pt-1">
+          ${item.tags.map(t => `<button onclick="handleSearchInput('${escapeHTML(t)}')" class="no-print px-2 py-0.5 text-[11px] font-semibold bg-slate-100 hover:bg-brand-50 hover:text-brand-700 text-slate-500 rounded-lg transition">#${escapeHTML(t)}</button>`).join("")}
+        </div>` : "";
+
+      /* 사용자 추가 항목 수정/삭제 버튼 */
+      const customActions = item.isCustom ? `
+        <div class="no-print flex items-center gap-1.5">
+          <span class="px-2 py-0.5 text-[10px] font-extrabold bg-indigo-100 text-indigo-700 rounded-full">내 추가 항목</span>
+          <button onclick="openEditModal('${item.id}')" class="px-2 py-1 text-xs font-bold text-slate-500 hover:text-brand-600 hover:bg-brand-50 rounded-lg transition">수정</button>
+          <button onclick="askDeleteCustomItem('${item.id}')" class="px-2 py-1 text-xs font-bold text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition">삭제</button>
+        </div>` : "";
+
+      return `
+        <article class="step-card bg-white rounded-3xl p-5 sm:p-6 border transition ${isDone ? 'border-emerald-300/90 bg-emerald-50/10' : 'border-slate-200/90 hover:border-brand-300'} shadow-sm space-y-4">
+          <!-- 상단 제목 & 개별 완료 체크박스 -->
+          <div class="flex items-start justify-between gap-3">
+            <label class="flex items-start gap-3 cursor-pointer flex-1">
+              <input type="checkbox" ${isDone ? "checked" : ""} onchange="toggleStepComplete('${item.id}')"
+                class="no-print mt-1 w-5 h-5 rounded-md text-brand-600 border-slate-300 focus:ring-brand-500 cursor-pointer shrink-0" />
+              <div>
+                <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                  <span class="px-2 py-0.5 text-[11px] font-extrabold rounded-md ${isDone ? 'bg-emerald-100 text-emerald-700' : 'bg-brand-50 text-brand-700'}">
+                    STEP ${item.chapterId}-${orderNum}
+                  </span>
+                  ${isDone ? '<span class="text-[11px] font-extrabold text-emerald-600">완료됨 ✓</span>' : ''}
+                </div>
+                <h3 class="text-base sm:text-lg font-extrabold leading-snug ${isDone ? 'line-through text-slate-400' : 'text-slate-900'}">
+                  ${safeTitle}
+                </h3>
+              </div>
+            </label>
+            ${customActions}
+          </div>
+
+          ${warningBlock}
+
+          <!-- 핵심 4줄 카드 UI (목표 / 클릭 경로 / 확인 화면 / 실패 시 한 줄 조치) -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs sm:text-sm">
+            <div class="p-3.5 rounded-2xl bg-brand-50/60 border border-brand-100 space-y-1">
+              <div class="text-[11px] font-extrabold text-brand-700">🎯 목표</div>
+              <p class="text-slate-800 font-medium leading-relaxed">${safeGoal}</p>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
+              <div class="text-[11px] font-extrabold text-slate-600">🖱️ 클릭 경로</div>
+              <p class="text-slate-800 font-medium leading-relaxed">${safePath}</p>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-emerald-50/60 border border-emerald-200/80 space-y-1">
+              <div class="text-[11px] font-extrabold text-emerald-700">✅ 확인 화면 (Verification)</div>
+              <p class="text-slate-800 font-medium leading-relaxed">${safeVerify}</p>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-rose-50/60 border border-rose-200/80 space-y-1">
+              <div class="text-[11px] font-extrabold text-rose-700">🛠️ 실패 시 한 줄 조치</div>
+              <p class="text-slate-800 font-medium leading-relaxed">${safeFix}</p>
+            </div>
+          </div>
+
+          ${visualBlock}
+          ${codeBlock}
+          ${tagsBlock}
+        </article>`;
+    }
+
+    /* =========================================================================
+       9. 가이드북 빌더 모달 (+ 새 항목 추가 / 수정 / 삭제)
+    ========================================================================= */
+    function openAddModal() {
+      document.getElementById("itemModalTitle").textContent = "새 가이드 항목 추가";
+      document.getElementById("editItemId").value = "";
+      document.getElementById("itemForm").reset();
+      if (selectedChapter !== "ALL") {
+        document.getElementById("inputChapter").value = selectedChapter;
+      }
+      previewModalImage("");
+      document.getElementById("itemModal").classList.remove("hidden");
+    }
+
+    function openEditModal(itemId) {
+      const item = appState.customItems.find(it => it.id === itemId);
+      if (!item) return;
+      document.getElementById("itemModalTitle").textContent = "내 가이드 항목 수정";
+      document.getElementById("editItemId").value = item.id;
+      document.getElementById("inputChapter").value = item.chapterId;
+      document.getElementById("inputTitle").value = item.title || "";
+      document.getElementById("inputGoal").value = item.goal || "";
+      document.getElementById("inputPath").value = item.clickPath || "";
+      document.getElementById("inputVerify").value = item.verify || "";
+      document.getElementById("inputFix").value = item.fix || "";
+      document.getElementById("inputImage").value = item.imageUrl || "";
+      document.getElementById("inputCode").value = item.code || "";
+      document.getElementById("inputTags").value = (item.tags || []).join(", ");
+      document.getElementById("inputWarning").value = item.warning || "";
+      previewModalImage(item.imageUrl || "");
+      document.getElementById("itemModal").classList.remove("hidden");
+    }
+
+    function closeAddModal() {
+      document.getElementById("itemModal").classList.add("hidden");
+    }
+
+    function previewModalImage(urlVal) {
+      const wrap = document.getElementById("modalImagePreviewWrap");
+      const img = document.getElementById("modalImagePreview");
+      const clean = (urlVal || "").trim();
+      if (!clean) {
+        wrap.classList.add("hidden");
+        img.src = "";
+        return;
+      }
+      img.src = clean;
+      wrap.classList.remove("hidden");
+    }
+
+    function saveCustomItem(e) {
+      e.preventDefault();
+      const editId = document.getElementById("editItemId").value;
+      const chapterId = document.getElementById("inputChapter").value;
+      const title = document.getElementById("inputTitle").value.trim();
+      const goal = document.getElementById("inputGoal").value.trim();
+      const clickPath = document.getElementById("inputPath").value.trim();
+      const verify = document.getElementById("inputVerify").value.trim();
+      const fix = document.getElementById("inputFix").value.trim();
+      const imageUrl = document.getElementById("inputImage").value.trim();
+      const code = document.getElementById("inputCode").value.trim();
+      const warning = document.getElementById("inputWarning").value.trim();
+      const rawTags = document.getElementById("inputTags").value.trim();
+      const tags = rawTags ? rawTags.split(",").map(t => t.trim()).filter(Boolean) : ["내노트"];
+
+      if (!title || !goal || !clickPath) {
+        return showToast("제목, 목표, 클릭 경로를 입력해 주세요.");
+      }
+
+      if (editId) {
+        const idx = appState.customItems.findIndex(it => it.id === editId);
+        if (idx > -1) {
+          appState.customItems[idx] = {
+            ...appState.customItems[idx],
+            chapterId, title, goal, clickPath, verify, fix, imageUrl, code, warning, tags,
+            codeLang: code ? "custom snippet" : ""
+          };
+          showToast("✏️ 가이드 항목이 수정되었습니다!");
+        }
+      } else {
+        appState.customItems.push({
+          id: `custom-${Date.now()}`,
+          chapterId, title, goal, clickPath, verify, fix, imageUrl, code, warning, tags,
+          codeLang: code ? "custom snippet" : "",
+          isCustom: true
+        });
+        showToast("🎉 새 가이드 항목이 추가되어 자동 저장되었습니다!");
+      }
+
+      closeAddModal();
+      selectedChapter = chapterId;
+      persistAndRender();
+    }
+
+    function askDeleteCustomItem(itemId) {
+      openConfirmModal(
+        "이 항목을 삭제할까요?",
+        "직접 추가한 가이드 항목이 목록에서 삭제됩니다.",
+        () => {
+          appState.customItems = appState.customItems.filter(it => it.id !== itemId);
+          appState.completedIds = appState.completedIds.filter(id => id !== itemId);
+          persistAndRender();
+          showToast("삭제되었습니다.");
+        }
+      );
+    }
+
+    /* =========================================================================
+       10. 백업 / 복원 / 초기화 / 인쇄(PDF)
+    ========================================================================= */
+    function openBackupModal() {
+      document.getElementById("backupJsonTextarea").value = JSON.stringify(appState, null, 2);
+      document.getElementById("backupModal").classList.remove("hidden");
+    }
+
+    function closeBackupModal() {
+      document.getElementById("backupModal").classList.add("hidden");
+    }
+
+    function copyBackupJSON() {
+      const jsonStr = JSON.stringify(appState, null, 2);
+      copyTextToClipboard(jsonStr, "📋 전체 백업 JSON이 클립보드에 복사되었습니다!");
+    }
+
+    function downloadBackupJSON() {
+      try {
+        const blob = new Blob([JSON.stringify(appState, null, 2)], { type: "application/json;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `pwa-guidebook-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast("⬇️ 백업 JSON 파일을 다운로드했습니다!");
+      } catch (err) {
+        console.error(err);
+        showToast("파일 저장 중 오류가 발생했습니다. JSON 복사를 이용해 주세요.");
+      }
+    }
+
+    function importBackupJSON() {
+      const raw = document.getElementById("backupJsonTextarea").value.trim();
+      if (!raw) return showToast("불러올 JSON 텍스트를 입력해 주세요.");
+      try {
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== "object") throw new Error("형식 오류");
+        appState.customItems = Array.isArray(parsed.customItems) ? parsed.customItems : [];
+        appState.completedIds = Array.isArray(parsed.completedIds) ? parsed.completedIds : [];
+        closeBackupModal();
+        persistAndRender();
+        showToast("✅ 백업 데이터를 성공적으로 불러왔습니다!");
+      } catch (err) {
+        showToast("JSON 형식이 올바르지 않습니다. 대괄호/중괄호를 확인해 주세요.");
+      }
+    }
+
+    /* 커스텀 확인 모달 (window.confirm 대신 사용) */
+    function openConfirmModal(title, desc, onConfirm) {
+      document.getElementById("confirmModalTitle").textContent = title;
+      document.getElementById("confirmModalDesc").textContent = desc;
+      pendingConfirmAction = onConfirm;
+      document.getElementById("confirmModal").classList.remove("hidden");
+    }
+
+    function closeConfirmModal() {
+      pendingConfirmAction = null;
+      document.getElementById("confirmModal").classList.add("hidden");
+    }
+
+    function openResetConfirmModal() {
+      closeBackupModal();
+      openConfirmModal(
+        "가이드북 기록을 초기화할까요?",
+        "완료 체크 내역과 직접 추가한 가이드 항목이 모두 삭제되고 기본 상태로 돌아갑니다.",
+        () => {
+          StorageAdapter.clear();
+          appState = { customItems: [], completedIds: [] };
+          clearFiltersAndSearch();
+          showToast("모든 기록이 초기 상태로 재설정되었습니다.");
+        }
+      );
+    }
+
+    /* 인쇄 / PDF 저장 핸들러 */
+    function handlePrintGuide() {
+      const allItems = getAllItems();
+      const done = allItems.filter(it => appState.completedIds.includes(it.id)).length;
+      const pct = allItems.length ? Math.round((done / allItems.length) * 100) : 0;
+      const nowStr = new Date().toLocaleDateString("ko-KR", { year: "numeric", month: "long", day: "numeric" });
+      const metaEl = document.getElementById("printMetaInfo");
+      if (metaEl) {
+        metaEl.textContent = `출력일: ${nowStr} · 완료 진행률: ${pct}% (${done}/${allItems.length}단계)`;
+      }
+      window.print();
+    }
+
+    /* =========================================================================
+       11. 앱 초기화 (window.onload)
+    ========================================================================= */
+    window.onload = function () {
+      initState();
+      const confirmBtn = document.getElementById("confirmModalActionBtn");
+      if (confirmBtn) {
+        confirmBtn.onclick = function () {
+          const fn = pendingConfirmAction;
+          closeConfirmModal();
+          if (typeof fn === "function") fn();
+        };
+      }
+      renderAll();
+    };
+  </script>
+</body>
+</html>

@@ -9,6 +9,11 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="PWA 가이드북" />
+  <!-- 아이폰(iOS) 홈 화면 & 파비콘/PWA 아이콘 -->
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32x32.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="icon" type="image/png" sizes="512x512" href="./icons/icon-512.png" />
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Inter & Noto Sans KR -->
@@ -28,6 +33,7 @@
               50: '#F0F9FF',
               100: '#E0F2FE',
               200: '#BAE6FD',
+              300: '#7DD3FC',
               400: '#38BDF8',
               500: '#0EA5E9',
               600: '#0284C7',
@@ -374,8 +380,8 @@
             class="w-full px-3.5 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500" />
           <p class="text-[11px] text-slate-500">GitHub에 <code class="bg-white px-1 rounded border">guides/</code> 폴더를 만들고 캡처 이미지를 올리면 <code class="bg-white px-1 rounded border">./guides/파일명.png</code>로 바로 연결됩니다.</p>
           <div id="modalImagePreviewWrap" class="hidden pt-1">
-            <img id="modalImagePreview" src="" alt="이미지 미리보기"
-              onerror="this.src='https://placehold.co/800x320/E0F2FE/0369A1?text=Image+Preview+(Check+Path)'"
+            <img id="modalImagePreview" alt="이미지 미리보기"
+              onerror="if(!this.getAttribute('src'))return;this.onerror=null;this.src='https://placehold.co/800x320/E0F2FE/0369A1?text=Image+Preview+(Check+Path)';"
               class="w-full max-h-44 object-contain rounded-xl border border-slate-200 bg-white" />
           </div>
         </div>
@@ -1260,8 +1266,6 @@ service cloud.firestore {
               <span class="font-mono text-[10px] truncate max-w-[220px]">${safeUrl}</span>
             </div>
             <img src="${safeUrl}" alt="${safeTitle}"
-              onerror="this.src='https://placehold.co/800x320/E0F2FE/0369A1?text=Image+Not+Found+(Check+Path)'"
-              class="w-full max-h-72 object-contain rounded-xl bg-white border border-slate-200/80" />
           </div>`;
       } else if (item.svgKey && SVG_DIAGRAMS[item.svgKey]) {
         visualBlock = `
@@ -1296,7 +1300,7 @@ service cloud.firestore {
       /* 태그 칩 */
       const tagsBlock = (item.tags && item.tags.length) ? `
         <div class="flex flex-wrap items-center gap-1.5 pt-1">
-          ${item.tags.map(t => `<button onclick="handleSearchInput('${escapeHTML(t)}')" class="no-print px-2 py-0.5 text-[11px] font-semibold bg-slate-100 hover:bg-brand-50 hover:text-brand-700 text-slate-500 rounded-lg transition">#${escapeHTML(t)}</button>`).join("")}
+          ${item.tags.map(t => `<button data-tag="${escapeHTML(t)}" onclick="handleSearchInput(this.dataset.tag)" class="no-print px-2 py-0.5 text-[11px] font-semibold bg-slate-100 hover:bg-brand-50 hover:text-brand-700 text-slate-500 rounded-lg transition">#${escapeHTML(t)}</button>`).join("")}
         </div>` : "";
 
       /* 사용자 추가 항목 수정/삭제 버튼 */
@@ -1400,9 +1404,13 @@ service cloud.firestore {
       const clean = (urlVal || "").trim();
       if (!clean) {
         wrap.classList.add("hidden");
-        img.src = "";
+        img.removeAttribute("src");
         return;
       }
+      img.onerror = function () {
+        this.onerror = null;
+        this.src = "https://placehold.co/800x320/E0F2FE/0369A1?text=Image+Preview+(Check+Path)";
+      };
       img.src = clean;
       wrap.classList.remove("hidden");
     }
